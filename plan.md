@@ -4,18 +4,18 @@
 ## Plan by category
 
 ### Platform and repository
-- [ ] Create the GitHub repository and establish the Python 3 project structure.
-- [ ] Add `.gitignore` and a safe configuration approach; keep credentials and local environments out of version control.
-- [ ] Create the GCP project/App Engine app before initializing Datastore.
-- [ ] Configure the App Engine service identity and access to Datastore and Google Cloud Storage.
+- [x] Create the GitHub repository and establish the Python 3 project structure.
+- [x] Add `.gitignore` and a safe configuration approach; keep credentials and local environments out of version control.
+- [x] Create the GCP project/App Engine app before initializing Datastore.
+- [x] Configure the App Engine service identity and access to Datastore and Google Cloud Storage.
 
 ### Authentication and data
 - [ ] Configure the Auth0 API/application and create the nine required users with one shared password.
 - [ ] Keep Auth0 secrets and the shared password out of source control.
-- [ ] Design the Datastore model, preserving exactly the nine seeded `users` records with `id`, `sub`, and `role`.
-- [ ] Choose course and enrollment representations that support instructor/student course lookups, enrollment updates, and course deletion.
+- [x] Design the Datastore model, preserving exactly the nine seeded `users` records with `id`, `sub`, and `role`.
+- [x] Choose course and enrollment representations that support instructor/student course lookups, enrollment updates, and course deletion.
 - [ ] Map verified JWT subjects to Datastore users; never hard-code or cache user records.
-- [ ] Generate resource URLs in API responses rather than storing URLs in Datastore.
+- [x] Generate resource URLs in API responses rather than storing URLs in Datastore.
 
 ### API implementation
 - [ ] Implement login, JWT verification, and role-based authorization.
@@ -36,16 +36,16 @@
 
 ## Ordered master to-do list
 
-1. **Create the repository and baseline:** Set up the Python 3 project, deployment skeleton, `.gitignore`, and configuration approach.
-2. **Provision cloud resources:** Create the GCP project and App Engine app first; then configure Datastore, a Cloud Storage bucket, and service permissions.
-3. **Set up Auth0:** Configure the API/application and create the nine required accounts with a shared password kept out of source control.
-4. **Design the data model:** Define the exact `users` kind and course/enrollment kinds or entities, supporting the required lookups and cleanup.
-5. **Build authentication and user seeding:** Implement login and JWT verification, then populate/map the nine Auth0 `sub` values in Datastore.
-6. **Implement users and avatars:** Add user list/detail with role-specific course links and the authenticated Cloud Storage avatar endpoints.
-7. **Implement courses:** Add create, paginated list, detail, partial update, and delete.
-8. **Implement enrollment:** Add admin/instructor authorization, student validation, add/remove semantics, retrieval, and course-deletion cleanup.
-9. **Test and commit feature-by-feature:** Run targeted tests for each slice; cover the documented Postman cases and uncovered behaviors.
-10. **Deploy and submit:** Run the full Postman/Newman checks against App Engine, then prepare the data-model PDF and source ZIP.
+1. [x] **Create the repository and baseline:** Set up the Python 3 project, deployment skeleton, `.gitignore`, and configuration approach.
+2. [x] **Provision cloud resources:** Create the GCP project and App Engine app first; then configure Datastore, a Cloud Storage bucket, and service permissions.
+3. [ ] **Set up Auth0:** Configure the API/application and create the nine required accounts with a shared password kept out of source control.
+4. [x] **Design the data model:** Define the exact `users` kind and course/enrollment kinds or entities, supporting the required lookups and cleanup.
+5. [ ] **Build authentication and user seeding:** Implement login and JWT verification, then populate/map the nine Auth0 `sub` values in Datastore.
+6. [ ] **Implement users and avatars:** Add user list/detail with role-specific course links and the authenticated Cloud Storage avatar endpoints.
+7. [ ] **Implement courses:** Add create, paginated list, detail, partial update, and delete.
+8. [ ] **Implement enrollment:** Add admin/instructor authorization, student validation, add/remove semantics, retrieval, and course-deletion cleanup.
+9. [ ] **Test and commit feature-by-feature:** Run targeted tests for each slice; cover the documented Postman cases and uncovered behaviors.
+10. [ ] **Deploy and submit:** Run the full Postman/Newman checks against App Engine, then prepare the data-model PDF and source ZIP.
 
 ## Test coverage note
 
