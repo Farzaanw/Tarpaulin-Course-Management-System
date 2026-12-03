@@ -18,7 +18,8 @@
 - [x] Generate resource URLs in API responses rather than storing URLs in Datastore.
 
 ### API implementation
-- [ ] Implement login, JWT verification, and role-based authorization.
+- [x] Implement user login and JWT verification.
+- [ ] Implement role-based route authorization.
 - [ ] Implement user listing/detail, including role-specific course lists.
 - [ ] Implement avatar upload, retrieval, and deletion using randomly named Google Cloud Storage objects.
 - [ ] Implement course creation, paginated listing (page size 3, ordered by subject), retrieval, partial update, and deletion.
@@ -40,12 +41,13 @@
 2. [x] **Provision cloud resources:** Create the GCP project and App Engine app first; then configure Datastore, a Cloud Storage bucket, and service permissions.
 3. [x] **Set up Auth0:** Configure the API/application and create the nine required accounts with a shared password kept out of source control.
 4. [x] **Design the data model:** Define the exact `users` kind and course/enrollment kinds or entities, supporting the required lookups and cleanup.
-5. [ ] **Build authentication and user seeding:** Implement login and JWT verification, then populate/map the nine Auth0 `sub` values in Datastore.
-6. [ ] **Implement users and avatars:** Add user list/detail with role-specific course links and the authenticated Cloud Storage avatar endpoints.
-7. [ ] **Implement courses:** Add create, paginated list, detail, partial update, and delete.
-8. [ ] **Implement enrollment:** Add admin/instructor authorization, student validation, add/remove semantics, retrieval, and course-deletion cleanup.
-9. [ ] **Test and commit feature-by-feature:** Run targeted tests for each slice; cover the documented Postman cases and uncovered behaviors.
-10. [ ] **Deploy and submit:** Run the full Postman/Newman checks against App Engine, then prepare the data-model PDF and source ZIP.
+5. [x] **Implement login and JWT verification:** Add `/users/login` and validate Auth0 access tokens against the API audience, issuer, and JWKS.
+6. [ ] **Seed/map users:** Populate the nine Auth0 `sub` values in Datastore without hard-coding or caching user records.
+7. [ ] **Implement users and avatars:** Add user list/detail with role-specific course links and the authenticated Cloud Storage avatar endpoints.
+8. [ ] **Implement courses:** Add create, paginated list, detail, partial update, and delete.
+9. [ ] **Implement enrollment:** Add admin/instructor authorization, student validation, add/remove semantics, retrieval, and course-deletion cleanup.
+10. [ ] **Test and commit feature-by-feature:** Run targeted tests for each slice; cover the documented Postman cases and uncovered behaviors.
+11. [ ] **Deploy and submit:** Run the full Postman/Newman checks against App Engine, then prepare the data-model PDF and source ZIP.
 
 ## Test coverage note
 
