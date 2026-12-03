@@ -10,8 +10,8 @@
 - [x] Configure the App Engine service identity and access to Datastore and Google Cloud Storage.
 
 ### Authentication and data
-- [ ] Configure the Auth0 API/application and create the nine required users with one shared password.
-- [ ] Keep Auth0 secrets and the shared password out of source control.
+- [x] Configure the Auth0 API/application and create the nine required users with one shared password.
+- [x] Keep Auth0 secrets and the shared password out of source control.
 - [x] Design the Datastore model, preserving exactly the nine seeded `users` records with `id`, `sub`, and `role`.
 - [x] Choose course and enrollment representations that support instructor/student course lookups, enrollment updates, and course deletion.
 - [ ] Map verified JWT subjects to Datastore users; never hard-code or cache user records.
@@ -38,7 +38,7 @@
 
 1. [x] **Create the repository and baseline:** Set up the Python 3 project, deployment skeleton, `.gitignore`, and configuration approach.
 2. [x] **Provision cloud resources:** Create the GCP project and App Engine app first; then configure Datastore, a Cloud Storage bucket, and service permissions.
-3. [ ] **Set up Auth0:** Configure the API/application and create the nine required accounts with a shared password kept out of source control.
+3. [x] **Set up Auth0:** Configure the API/application and create the nine required accounts with a shared password kept out of source control.
 4. [x] **Design the data model:** Define the exact `users` kind and course/enrollment kinds or entities, supporting the required lookups and cleanup.
 5. [ ] **Build authentication and user seeding:** Implement login and JWT verification, then populate/map the nine Auth0 `sub` values in Datastore.
 6. [ ] **Implement users and avatars:** Add user list/detail with role-specific course links and the authenticated Cloud Storage avatar endpoints.
