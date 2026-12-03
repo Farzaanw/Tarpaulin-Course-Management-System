@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+key.json
+client_secret*.json
+*.pem
+*.key
+
+# Test and coverage output
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local editor and OS files
+.DS_Store
+.vscode/
