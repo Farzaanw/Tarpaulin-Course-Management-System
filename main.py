@@ -472,5 +472,30 @@ def list_courses():
     return response, 200
 
 
+# Return one public course record without enrollment details.
+@app.get("/courses/<course_id>")
+def get_course(course_id: str):
+    try:
+        numeric_course_id = int(course_id)
+    except ValueError:
+        return {"Error": "Not found"}, 404
+
+    client = _get_datastore_client()
+    course = client.get(client.key("courses", numeric_course_id))
+    if course is None:
+        return {"Error": "Not found"}, 404
+
+    base_url = request.url_root.rstrip("/")
+    return {
+        "id": course["id"],
+        "instructor_id": course["instructor_id"],
+        "number": course["number"],
+        "self": f"{base_url}/courses/{course['id']}",
+        "subject": course["subject"],
+        "term": course["term"],
+        "title": course["title"],
+    }, 200
+
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 8080)))
