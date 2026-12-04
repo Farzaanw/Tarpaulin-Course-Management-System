@@ -1,9 +1,10 @@
 import os
+from io import BytesIO
 from typing import Optional
 from uuid import uuid4
 
 import requests
-from flask import Flask, request
+from flask import Flask, request, send_file
 from google.cloud import datastore
 from google.cloud import storage
 from jose import jwk, jwt
@@ -304,6 +305,43 @@ def upload_user_avatar(user_id: str):
             f"{request.url_root.rstrip('/')}/users/{numeric_user_id}/avatar"
         )
     }, 200
+
+
+# Return the authenticated user's avatar bytes from Cloud Storage.
+@app.get("/users/<user_id>/avatar")
+def get_user_avatar(user_id: str):
+    try:
+        claims = _decode_bearer_token()
+    except RuntimeError:
+        return {"Error": "Auth0 configuration is incomplete"}, 500
+    except ValueError:
+        return UNAUTHORIZED, 401
+
+    subject = claims.get("sub")
+    if not subject:
+        return FORBIDDEN, 403
+
+    try:
+        numeric_user_id = int(user_id)
+    except ValueError:
+        return FORBIDDEN, 403
+
+    client = _get_datastore_client()
+    query = client.query(kind="users")
+    query.add_filter("id", "=", numeric_user_id)
+    user = next(iter(query.fetch(limit=1)), None)
+    if user is None or user.get("sub") != subject:
+        return FORBIDDEN, 403
+    if not user.get("avatar_object_name"):
+        return {"Error": "Not found"}, 404
+
+    bucket = _get_storage_bucket()
+    blob = bucket.blob(user["avatar_object_name"])
+    return send_file(
+        BytesIO(blob.download_as_bytes()),
+        mimetype="image/png",
+        download_name="avatar.png",
+    )
 
 
 if __name__ == "__main__":
