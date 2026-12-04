@@ -20,6 +20,7 @@
 ### API implementation
 - [x] Implement user login and JWT verification.
 - [ ] Implement role-based route authorization.
+- [x] Implement admin-only `GET /users` with exactly `id`, `role`, and `sub` for each user.
 - [ ] Implement user listing/detail, including role-specific course lists.
 - [ ] Implement avatar upload, retrieval, and deletion using randomly named Google Cloud Storage objects.
 - [ ] Implement course creation, paginated listing (page size 3, ordered by subject), retrieval, partial update, and deletion.

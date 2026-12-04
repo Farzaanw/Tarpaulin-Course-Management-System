@@ -1,16 +1,27 @@
 import os
+from typing import Optional
 
 import requests
 from flask import Flask, request
+from google.cloud import datastore
 from jose import jwk, jwt
 from jose.exceptions import JWTError
 
 
 app = Flask(__name__)
+datastore_client: Optional[datastore.Client] = None
 PASSWORD_REALM_GRANT = "http://auth0.com/oauth/grant-type/password-realm"
 DATABASE_CONNECTION = "Username-Password-Authentication"
 INVALID_BODY = {"Error": "The request body is invalid"}
 UNAUTHORIZED = {"Error": "Unauthorized"}
+FORBIDDEN = {"Error": "You don't have permission on this resource"}
+
+
+def _get_datastore_client() -> datastore.Client:
+    global datastore_client
+    if datastore_client is None:
+        datastore_client = datastore.Client()
+    return datastore_client
 
 
 def _auth0_domain() -> str:
@@ -134,6 +145,34 @@ def _decode_bearer_token() -> dict:
         JWTError,
     ):
         raise ValueError("Invalid JWT") from None
+
+
+# Return the public user summary for admins only.
+@app.get("/users")
+def list_users():
+    try:
+        claims = _decode_bearer_token()
+    except RuntimeError:
+        return {"Error": "Auth0 configuration is incomplete"}, 500
+    except ValueError:
+        return UNAUTHORIZED, 401
+
+    subject = claims.get("sub")
+    if not subject:
+        return FORBIDDEN, 403
+
+    client = _get_datastore_client()
+    query = client.query(kind="users")
+    query.add_filter("sub", "=", subject)
+    user = next(iter(query.fetch(limit=1)), None)
+    if user is None or user.get("role") != "admin":
+        return FORBIDDEN, 403
+
+    users = client.query(kind="users").fetch()
+    return [
+        {"id": entity["id"], "role": entity["role"], "sub": entity["sub"]}
+        for entity in sorted(users, key=lambda entity: entity["id"])
+    ], 200
 
 
 if __name__ == "__main__":
