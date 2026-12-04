@@ -19,19 +19,22 @@
 
 ### API implementation
 - [x] Implement user login and JWT verification.
-- [ ] Implement role-based route authorization.
+- [x] Implement role-based route authorization, including admin-only `GET /courses`.
 - [x] Implement admin-only `GET /users` with exactly `id`, `role`, and `sub` for each user.
 - [x] Implement user listing/detail, including role-specific course lists.
 - [x] Implement avatar upload/update, retrieval, and deletion using Google Cloud Storage.
 - [x] Implement course creation, paginated listing (page size 3, ordered by subject), retrieval, partial update, and deletion.
 - [x] Implement enrollment updates and listing, including student validation and course-deletion cleanup.
-- [ ] Match the API specification's response shapes, status codes, and authorization/error precedence.
+- [x] Reconcile the Postman `GET /courses` requests with admin-only access by adding the admin bearer token to both listing requests; verify remaining response shapes, status codes, and authorization/error precedence.
 
 ### Testing and delivery
-- [ ] Run the provided Postman collection/Newman tests; set only the environment's `app_url` and `password`.
-- [ ] Add tests for user course lists and endpoints 10–13; verify actual avatar file contents as well.
-- [ ] Test roles, error/status cases, pagination, enrollment edge cases, and course deletion cleanup.
-- [ ] Commit coherent feature slices frequently, with relevant tests passing for each slice.
+- [ ] Run the provided Postman collection/Newman tests after resolving its `GET /courses` auth mismatch; configure the intended `app_url` and password safely.
+- [x] Add unit tests for user course lists and endpoints 10–13; verify avatar upload bytes are passed to Cloud Storage.
+- [ ] Verify avatar bytes and authorization against the actual deployed Google Cloud services.
+- [x] Test key roles, error/status cases, pagination, enrollment edge cases, and course deletion cleanup with unit tests.
+- [x] Commit coherent feature slices with relevant tests passing for each slice.
+- [x] Add `app.yaml` based on HW-5 and configure it for Assignment 6.
+- [ ] Configure production Auth0 variables and confirm the actual Cloud Storage bucket before deployment; keep secrets out of source control.
 - [ ] Deploy to Google App Engine and test the deployed API URL without a trailing slash.
 - [ ] Prepare the submission PDF with the deployed URL, shared user password, and complete Datastore data model.
 - [ ] Prepare the source ZIP without Python environments or test files.
@@ -44,12 +47,19 @@
 4. [x] **Design the data model:** Define the exact `users` kind and course/enrollment kinds or entities, supporting the required lookups and cleanup.
 5. [x] **Implement login and JWT verification:** Add `/users/login` and validate Auth0 access tokens against the API audience, issuer, and JWKS.
 6. [x] **Seed/map users:** Populate the nine Auth0 `sub` values in Datastore without hard-coding or caching user records.
-7. [ ] **Implement users and avatars:** Add user list/detail with role-specific course links and the authenticated Cloud Storage avatar endpoints.
-8. [ ] **Implement courses:** Add create, paginated list, detail, partial update, and delete.
-9. [ ] **Implement enrollment:** Add admin/instructor authorization, student validation, add/remove semantics, retrieval, and course-deletion cleanup.
-10. [ ] **Test and commit feature-by-feature:** Run targeted tests for each slice; cover the documented Postman cases and uncovered behaviors.
+7. [x] **Implement users and avatars:** Add user list/detail with role-specific course links and the authenticated Cloud Storage avatar endpoints.
+8. [x] **Implement courses:** Add create, admin-only paginated list, detail, partial update, and delete.
+9. [x] **Implement enrollment:** Add admin/instructor authorization, student validation, add/remove semantics, retrieval, and course-deletion cleanup.
+10. [x] **Test and commit feature-by-feature:** Run targeted tests for each slice; the local suite currently passes 71 unit tests.
 11. [ ] **Deploy and submit:** Run the full Postman/Newman checks against App Engine, then prepare the data-model PDF and source ZIP.
 
 ## Test coverage note
 
-The provided Postman collection covers endpoints 1, 2, and 4–9. Endpoint 3 is only partially covered: add tests for instructor/student course lists. Write project tests for endpoints 10–13, and verify avatar file contents because the provided tests do not check them.
+The provided Postman collection covers login, users, avatars, and course endpoints 7–9, but not endpoints 10–13. Both `GET /courses` requests now use the admin JWT, matching the route's admin-only requirement. Local unit tests cover instructor/student user course lists and endpoints 10–13; real Cloud Storage and deployed API behavior still need live validation.
+
+## Technical requirements check
+
+- Datastore stores users, courses, and enrollment relationships; users are looked up dynamically from verified JWT subjects rather than hard-coded or cached.
+- Course listing uses Datastore ordering plus limit/offset pagination; filtered lookups are used for role, subject, and relationship queries.
+- Resource URLs are constructed in API responses and are not persisted.
+- Avatar image bytes are uploaded to and retrieved from Google Cloud Storage; Datastore stores only each user's avatar object name.

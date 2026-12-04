@@ -3,3 +3,4 @@ requests==2.32.3
 python-jose[cryptography]==3.5.0
 google-cloud-datastore==2.23.0
 google-cloud-storage==3.9.0
+gunicorn==23.0.0

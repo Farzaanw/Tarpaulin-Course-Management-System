@@ -1,0 +1,19 @@
+service: hw6
+runtime: python314
+entrypoint: gunicorn --bind :$PORT --workers 2 --threads 4 main:app
+instance_class: F1
+
+automatic_scaling:
+  max_instances: 2
+
+handlers:
+  - url: /.*
+    script: auto
+    secure: always
+
+env_variables:
+  GOOGLE_CLOUD_PROJECT: "h1-farzaanw"
+  AUTH0_DOMAIN: "dev-f1tzbalgi4o4yoki.us.auth0.com"
+  AUTH0_CLIENT_ID: "snSOlWZXg59qRwRusXR9EJx62JYiT9qj"
+  AUTH0_AUDIENCE: "https://h1-farzaanw.uw.r.appspot.com"
+  GCS_BUCKET: "h1-farzaanw.appspot.com"

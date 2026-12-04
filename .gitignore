@@ -15,6 +15,7 @@ client_secret*.json
 *.pem
 *.key
 .users.seed.json
+postman/assignment6.postman_environment.json
 
 # Test and coverage output
 .pytest_cache/

@@ -57,6 +57,23 @@ class AuthTests(unittest.TestCase):
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.get_json(), {"Error": "Unauthorized"})
 
+    @patch.dict("os.environ", AUTH0_ENV, clear=True)
+    @patch("main.requests.post")
+    def test_login_maps_auth0_invalid_grant_forbidden_to_401(self, post):
+        post.return_value = Mock(
+            ok=False,
+            status_code=403,
+            json=lambda: {"error": "invalid_grant"},
+        )
+
+        response = self.client.post(
+            "/users/login",
+            json={"username": "student1@osu.com", "password": "wrong"},
+        )
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.get_json(), {"Error": "Unauthorized"})
+
     def test_login_rejects_invalid_body(self):
         response = self.client.post("/users/login", json={"username": "student"})
 

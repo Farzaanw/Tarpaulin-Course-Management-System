@@ -98,6 +98,13 @@ def login():
 
     if response.status_code == 401:
         return UNAUTHORIZED, 401
+    if response.status_code == 403:
+        try:
+            auth0_error = response.json().get("error")
+        except (ValueError, AttributeError):
+            auth0_error = None
+        if auth0_error == "invalid_grant":
+            return UNAUTHORIZED, 401
     if not response.ok:
         return {"Error": "Auth0 could not issue a token"}, 502
 
@@ -442,12 +449,30 @@ def create_course():
     }, 201
 
 
-# Return courses sorted by subject in pages of three.
+# Return courses sorted by subject in pages of three; admins only.
 @app.get("/courses")
 def list_courses():
+    try:
+        claims = _decode_bearer_token()
+    except RuntimeError:
+        return {"Error": "Auth0 configuration is incomplete"}, 500
+    except ValueError:
+        return UNAUTHORIZED, 401
+
+    subject = claims.get("sub")
+    if not subject:
+        return FORBIDDEN, 403
+
+    client = _get_datastore_client()
+    admin_query = client.query(kind="users")
+    admin_query.add_filter("sub", "=", subject)
+    admin = next(iter(admin_query.fetch(limit=1)), None)
+    if admin is None or admin.get("role") != "admin":
+        return FORBIDDEN, 403
+
     offset = request.args.get("offset", default=0, type=int)
     limit = request.args.get("limit", default=3, type=int)
-    query = _get_datastore_client().query(kind="courses")
+    query = client.query(kind="courses")
     query.order = ["subject"]
     courses = list(query.fetch(limit=limit, offset=offset))
     base_url = request.url_root.rstrip("/")

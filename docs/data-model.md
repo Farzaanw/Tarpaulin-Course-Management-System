@@ -53,5 +53,5 @@ One entity per student/course relationship. Use a deterministic string key such 
 - Avatar uploads use `GCS_BUCKET` when set, otherwise the App Engine default bucket `<project-id>.appspot.com`.
 - Generate `self`, `avatar_url`, and other API URLs in responses. Do not store URLs in Datastore.
 - Keep Auth0 usernames and passwords in Auth0, not in Datastore.
-- The one-time `scripts/seed_users.py` utility reads Auth0 subjects from the ignored local `.users.seed.json`; never commit that file.
+- The one-time `scripts/seed_users.py` utility reads Auth0 subjects from `users-example/.users.seed.json`; never commit that file.
 - Preview the seed input with `python scripts/seed_users.py --project=h1-farzaanw --dry-run`, then omit `--dry-run` to write the records.

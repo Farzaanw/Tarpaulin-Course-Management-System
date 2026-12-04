@@ -15,7 +15,11 @@ from google.cloud import datastore
 
 
 EXPECTED_ROLE_COUNTS = {"admin": 1, "instructor": 2, "student": 6}
-SEED_FILE = Path(__file__).resolve().parent.parent / ".users.seed.json"
+SEED_FILE = (
+    Path(__file__).resolve().parent.parent
+    / "users-example"
+    / ".users.seed.json"
+)
 
 
 def load_users(path: Path) -> list[dict[str, str]]:
