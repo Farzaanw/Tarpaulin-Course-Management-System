@@ -175,5 +175,76 @@ def list_users():
     ], 200
 
 
+# Return one user's public details to admins or that user.
+@app.get("/users/<user_id>")
+def get_user(user_id: str):
+    try:
+        claims = _decode_bearer_token()
+    except RuntimeError:
+        return {"Error": "Auth0 configuration is incomplete"}, 500
+    except ValueError:
+        return UNAUTHORIZED, 401
+
+    subject = claims.get("sub")
+    if not subject:
+        return FORBIDDEN, 403
+
+    try:
+        numeric_user_id = int(user_id)
+    except ValueError:
+        return FORBIDDEN, 403
+
+    client = _get_datastore_client()
+    user_query = client.query(kind="users")
+    user_query.add_filter("id", "=", numeric_user_id)
+    user = next(iter(user_query.fetch(limit=1)), None)
+    if user is None:
+        return FORBIDDEN, 403
+
+    if subject != user.get("sub"):
+        caller_query = client.query(kind="users")
+        caller_query.add_filter("sub", "=", subject)
+        caller = next(iter(caller_query.fetch(limit=1)), None)
+        if caller is None or caller.get("role") != "admin":
+            return FORBIDDEN, 403
+
+    response = {
+        "id": user["id"],
+        "role": user["role"],
+        "sub": user["sub"],
+    }
+    if user.get("avatar_object_name"):
+        response["avatar_url"] = (
+            f"{request.url_root.rstrip('/')}/users/{numeric_user_id}/avatar"
+        )
+
+    if user["role"] in ("instructor", "student"):
+        base_url = request.url_root.rstrip("/")
+        if user["role"] == "instructor":
+            course_query = client.query(kind="courses")
+            course_query.add_filter("instructor_id", "=", numeric_user_id)
+            courses = course_query.fetch()
+        else:
+            enrollment_query = client.query(kind="enrollments")
+            enrollment_query.add_filter("student_id", "=", numeric_user_id)
+            enrollments = enrollment_query.fetch()
+            course_ids = [enrollment["course_id"] for enrollment in enrollments]
+            courses = (
+                client.get_multi(
+                    [client.key("courses", course_id) for course_id in course_ids]
+                )
+                if course_ids
+                else []
+            )
+            courses = [course for course in courses if course is not None]
+
+        response["courses"] = [
+            f"{base_url}/courses/{course['id']}"
+            for course in sorted(courses, key=lambda course: course["id"])
+        ]
+
+    return response, 200
+
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 8080)))
