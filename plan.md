@@ -14,7 +14,7 @@
 - [x] Keep Auth0 secrets and the shared password out of source control.
 - [x] Design the Datastore model, preserving exactly the nine seeded `users` records with `id`, `sub`, and `role`.
 - [x] Choose course and enrollment representations that support instructor/student course lookups, enrollment updates, and course deletion.
-- [ ] Map verified JWT subjects to Datastore users; never hard-code or cache user records.
+- [x] Map verified JWT subjects to Datastore users; never hard-code or cache user records.
 - [x] Generate resource URLs in API responses rather than storing URLs in Datastore.
 
 ### API implementation
@@ -42,7 +42,7 @@
 3. [x] **Set up Auth0:** Configure the API/application and create the nine required accounts with a shared password kept out of source control.
 4. [x] **Design the data model:** Define the exact `users` kind and course/enrollment kinds or entities, supporting the required lookups and cleanup.
 5. [x] **Implement login and JWT verification:** Add `/users/login` and validate Auth0 access tokens against the API audience, issuer, and JWKS.
-6. [ ] **Seed/map users:** Populate the nine Auth0 `sub` values in Datastore without hard-coding or caching user records.
+6. [x] **Seed/map users:** Populate the nine Auth0 `sub` values in Datastore without hard-coding or caching user records.
 7. [ ] **Implement users and avatars:** Add user list/detail with role-specific course links and the authenticated Cloud Storage avatar endpoints.
 8. [ ] **Implement courses:** Add create, paginated list, detail, partial update, and delete.
 9. [ ] **Implement enrollment:** Add admin/instructor authorization, student validation, add/remove semantics, retrieval, and course-deletion cleanup.
