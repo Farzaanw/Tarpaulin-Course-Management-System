@@ -24,7 +24,7 @@
 - [x] Implement user listing/detail, including role-specific course lists.
 - [x] Implement avatar upload/update, retrieval, and deletion using Google Cloud Storage.
 - [x] Implement course creation, paginated listing (page size 3, ordered by subject), retrieval, partial update, and deletion.
-- [ ] Implement enrollment updates and listing, including student validation and course-deletion cleanup.
+- [x] Implement enrollment updates and listing, including student validation and course-deletion cleanup.
 - [ ] Match the API specification's response shapes, status codes, and authorization/error precedence.
 
 ### Testing and delivery

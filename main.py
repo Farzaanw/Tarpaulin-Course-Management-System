@@ -671,5 +671,46 @@ def update_course_students(course_id: str):
     return "", 200
 
 
+# Return the enrolled student IDs for an admin or course instructor.
+@app.get("/courses/<course_id>/students")
+def get_course_students(course_id: str):
+    try:
+        claims = _decode_bearer_token()
+    except RuntimeError:
+        return {"Error": "Auth0 configuration is incomplete"}, 500
+    except ValueError:
+        return UNAUTHORIZED, 401
+
+    subject = claims.get("sub")
+    if not subject:
+        return FORBIDDEN, 403
+
+    client = _get_datastore_client()
+    try:
+        numeric_course_id = int(course_id)
+    except ValueError:
+        return FORBIDDEN, 403
+    course = client.get(client.key("courses", numeric_course_id))
+    if course is None:
+        return FORBIDDEN, 403
+
+    caller_query = client.query(kind="users")
+    caller_query.add_filter("sub", "=", subject)
+    caller = next(iter(caller_query.fetch(limit=1)), None)
+    if caller is None or (
+        caller.get("role") != "admin"
+        and not (
+            caller.get("role") == "instructor"
+            and caller.get("id") == course.get("instructor_id")
+        )
+    ):
+        return FORBIDDEN, 403
+
+    enrollment_query = client.query(kind="enrollments")
+    enrollment_query.add_filter("course_id", "=", numeric_course_id)
+    enrollments = enrollment_query.fetch()
+    return sorted(enrollment["student_id"] for enrollment in enrollments), 200
+
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 8080)))
