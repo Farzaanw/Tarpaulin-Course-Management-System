@@ -53,3 +53,9 @@ set -a; source .env; set +a
 
 - [Google Cloud Console project](https://console.cloud.google.com/home/dashboard?project=h1-farzaanw)
 - [Auth0 application settings](https://manage.auth0.com/dashboard/us/dev-f1tzbalgi4o4yoki/applications/snSOlWZXg59qRwRusXR9EJx62JYiT9qj/settings)
+
+## Design reference
+
+See [System Design Master Guide](docs/SYSTEM_DESIGN_MASTER_GUIDE.md) for a
+general guide to system architecture, API design, implementation, testing, and
+deployment.
