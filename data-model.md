@@ -50,6 +50,7 @@ One entity per student/course relationship. Use a deterministic string key such 
 ## Storage and response notes
 
 - Avatar file bytes live in the configured Google Cloud Storage bucket; Datastore stores only `avatar_object_name`.
+- Avatar uploads use `GCS_BUCKET` when set, otherwise the App Engine default bucket `<project-id>.appspot.com`.
 - Generate `self`, `avatar_url`, and other API URLs in responses. Do not store URLs in Datastore.
 - Keep Auth0 usernames and passwords in Auth0, not in Datastore.
 - The one-time `scripts/seed_users.py` utility reads Auth0 subjects from the ignored local `.users.seed.json`; never commit that file.

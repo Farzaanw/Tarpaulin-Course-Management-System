@@ -22,7 +22,8 @@
 - [ ] Implement role-based route authorization.
 - [x] Implement admin-only `GET /users` with exactly `id`, `role`, and `sub` for each user.
 - [x] Implement user listing/detail, including role-specific course lists.
-- [ ] Implement avatar upload, retrieval, and deletion using randomly named Google Cloud Storage objects.
+- [x] Implement avatar upload/update using randomly named Google Cloud Storage objects.
+- [ ] Implement avatar retrieval and deletion from Google Cloud Storage.
 - [ ] Implement course creation, paginated listing (page size 3, ordered by subject), retrieval, partial update, and deletion.
 - [ ] Implement enrollment updates and listing, including student validation and course-deletion cleanup.
 - [ ] Match the API specification's response shapes, status codes, and authorization/error precedence.

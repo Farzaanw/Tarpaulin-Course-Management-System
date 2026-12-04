@@ -1,9 +1,11 @@
 import os
 from typing import Optional
+from uuid import uuid4
 
 import requests
 from flask import Flask, request
 from google.cloud import datastore
+from google.cloud import storage
 from jose import jwk, jwt
 from jose.exceptions import JWTError
 
@@ -22,6 +24,16 @@ def _get_datastore_client() -> datastore.Client:
     if datastore_client is None:
         datastore_client = datastore.Client()
     return datastore_client
+
+
+def _get_storage_bucket() -> storage.Bucket:
+    client = storage.Client()
+    bucket_name = os.environ.get("GCS_BUCKET")
+    if not bucket_name:
+        if not client.project:
+            raise RuntimeError("Google Cloud project is not configured")
+        bucket_name = f"{client.project}.appspot.com"
+    return client.bucket(bucket_name)
 
 
 def _auth0_domain() -> str:
@@ -244,6 +256,54 @@ def get_user(user_id: str):
         ]
 
     return response, 200
+
+
+# Store or replace a user's avatar in Cloud Storage.
+@app.post("/users/<user_id>/avatar")
+def upload_user_avatar(user_id: str):
+    avatar_file = request.files.get("file")
+    if avatar_file is None or not avatar_file.filename:
+        return INVALID_BODY, 400
+
+    try:
+        claims = _decode_bearer_token()
+    except RuntimeError:
+        return {"Error": "Auth0 configuration is incomplete"}, 500
+    except ValueError:
+        return UNAUTHORIZED, 401
+
+    subject = claims.get("sub")
+    if not subject:
+        return FORBIDDEN, 403
+
+    try:
+        numeric_user_id = int(user_id)
+    except ValueError:
+        return FORBIDDEN, 403
+
+    client = _get_datastore_client()
+    query = client.query(kind="users")
+    query.add_filter("id", "=", numeric_user_id)
+    user = next(iter(query.fetch(limit=1)), None)
+    if user is None or user.get("sub") != subject:
+        return FORBIDDEN, 403
+
+    bucket = _get_storage_bucket()
+    object_name = f"{uuid4().hex}.png"
+    blob = bucket.blob(object_name)
+    blob.upload_from_file(avatar_file, content_type="image/png")
+
+    previous_object_name = user.get("avatar_object_name")
+    user["avatar_object_name"] = object_name
+    client.put(user)
+    if previous_object_name:
+        bucket.blob(previous_object_name).delete()
+
+    return {
+        "avatar_url": (
+            f"{request.url_root.rstrip('/')}/users/{numeric_user_id}/avatar"
+        )
+    }, 200
 
 
 if __name__ == "__main__":
