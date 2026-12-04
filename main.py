@@ -553,5 +553,45 @@ def update_course(course_id: str):
     }, 200
 
 
+# Delete a course and its student enrollment records; admins only.
+@app.delete("/courses/<course_id>")
+def delete_course(course_id: str):
+    try:
+        claims = _decode_bearer_token()
+    except RuntimeError:
+        return {"Error": "Auth0 configuration is incomplete"}, 500
+    except ValueError:
+        return UNAUTHORIZED, 401
+
+    subject = claims.get("sub")
+    if not subject:
+        return FORBIDDEN, 403
+
+    client = _get_datastore_client()
+    admin_query = client.query(kind="users")
+    admin_query.add_filter("sub", "=", subject)
+    admin = next(iter(admin_query.fetch(limit=1)), None)
+    if admin is None or admin.get("role") != "admin":
+        return FORBIDDEN, 403
+
+    try:
+        numeric_course_id = int(course_id)
+    except ValueError:
+        return FORBIDDEN, 403
+
+    course_key = client.key("courses", numeric_course_id)
+    course = client.get(course_key)
+    if course is None:
+        return FORBIDDEN, 403
+
+    enrollment_query = client.query(kind="enrollments")
+    enrollment_query.add_filter("course_id", "=", numeric_course_id)
+    enrollments = list(enrollment_query.fetch())
+    if enrollments:
+        client.delete_multi([enrollment.key for enrollment in enrollments])
+    client.delete(course_key)
+    return "", 204
+
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 8080)))
