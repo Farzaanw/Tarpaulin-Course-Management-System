@@ -497,5 +497,61 @@ def get_course(course_id: str):
     }, 200
 
 
+# Apply a partial course update; admins only.
+@app.patch("/courses/<course_id>")
+def update_course(course_id: str):
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return INVALID_BODY, 400
+
+    try:
+        claims = _decode_bearer_token()
+    except RuntimeError:
+        return {"Error": "Auth0 configuration is incomplete"}, 500
+    except ValueError:
+        return UNAUTHORIZED, 401
+
+    subject = claims.get("sub")
+    if not subject:
+        return FORBIDDEN, 403
+
+    client = _get_datastore_client()
+    admin_query = client.query(kind="users")
+    admin_query.add_filter("sub", "=", subject)
+    admin = next(iter(admin_query.fetch(limit=1)), None)
+    if admin is None or admin.get("role") != "admin":
+        return FORBIDDEN, 403
+
+    try:
+        numeric_course_id = int(course_id)
+    except ValueError:
+        return FORBIDDEN, 403
+
+    course = client.get(client.key("courses", numeric_course_id))
+    if course is None:
+        return FORBIDDEN, 403
+
+    if "instructor_id" in body:
+        instructor_query = client.query(kind="users")
+        instructor_query.add_filter("id", "=", body["instructor_id"])
+        instructor_query.add_filter("role", "=", "instructor")
+        instructor = next(iter(instructor_query.fetch(limit=1)), None)
+        if instructor is None:
+            return INVALID_INSTRUCTOR, 409
+
+    course.update(body)
+    client.put(course)
+    base_url = request.url_root.rstrip("/")
+    return {
+        "id": course["id"],
+        "instructor_id": course["instructor_id"],
+        "number": course["number"],
+        "self": f"{base_url}/courses/{course['id']}",
+        "subject": course["subject"],
+        "term": course["term"],
+        "title": course["title"],
+    }, 200
+
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 8080)))
