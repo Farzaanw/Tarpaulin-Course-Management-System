@@ -18,6 +18,7 @@ DATABASE_CONNECTION = "Username-Password-Authentication"
 INVALID_BODY = {"Error": "The request body is invalid"}
 UNAUTHORIZED = {"Error": "Unauthorized"}
 FORBIDDEN = {"Error": "You don't have permission on this resource"}
+INVALID_INSTRUCTOR = {"Error": "The value of instructor_id is invalid"}
 
 
 def _get_datastore_client() -> datastore.Client:
@@ -379,6 +380,65 @@ def delete_user_avatar(user_id: str):
     del user["avatar_object_name"]
     client.put(user)
     return "", 204
+
+
+# Create a course for a valid instructor; admins only.
+@app.post("/courses")
+def create_course():
+    body = request.get_json(silent=True)
+    required_fields = {"subject", "number", "title", "term", "instructor_id"}
+    if not isinstance(body, dict) or not required_fields.issubset(body):
+        return INVALID_BODY, 400
+
+    try:
+        claims = _decode_bearer_token()
+    except RuntimeError:
+        return {"Error": "Auth0 configuration is incomplete"}, 500
+    except ValueError:
+        return UNAUTHORIZED, 401
+
+    subject = claims.get("sub")
+    if not subject:
+        return FORBIDDEN, 403
+
+    client = _get_datastore_client()
+    admin_query = client.query(kind="users")
+    admin_query.add_filter("sub", "=", subject)
+    admin = next(iter(admin_query.fetch(limit=1)), None)
+    if admin is None or admin.get("role") != "admin":
+        return FORBIDDEN, 403
+
+    instructor_query = client.query(kind="users")
+    instructor_query.add_filter("id", "=", body["instructor_id"])
+    instructor_query.add_filter("role", "=", "instructor")
+    instructor = next(iter(instructor_query.fetch(limit=1)), None)
+    if instructor is None:
+        return INVALID_INSTRUCTOR, 409
+
+    key = next(iter(client.allocate_ids(client.key("courses"), 1)))
+    course = datastore.Entity(key=key)
+    course.update(
+        {
+            "id": key.id,
+            "subject": body["subject"],
+            "number": body["number"],
+            "title": body["title"],
+            "term": body["term"],
+            "instructor_id": body["instructor_id"],
+        }
+    )
+    client.put(course)
+
+    course_url = f"{request.url_root.rstrip('/')}/courses/{key.id}"
+    return {
+        "id": key.id,
+        "instructor_id": body["instructor_id"],
+        "number": body["number"],
+        "self": course_url,
+        "subject": body["subject"],
+        "term": body["term"],
+        "title": body["title"],
+    }, 201
 
 
 if __name__ == "__main__":
