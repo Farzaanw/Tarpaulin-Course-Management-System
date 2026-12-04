@@ -19,6 +19,7 @@ INVALID_BODY = {"Error": "The request body is invalid"}
 UNAUTHORIZED = {"Error": "Unauthorized"}
 FORBIDDEN = {"Error": "You don't have permission on this resource"}
 INVALID_INSTRUCTOR = {"Error": "The value of instructor_id is invalid"}
+INVALID_ENROLLMENT = {"Error": "Enrollment data is invalid"}
 
 
 def _get_datastore_client() -> datastore.Client:
@@ -591,6 +592,83 @@ def delete_course(course_id: str):
         client.delete_multi([enrollment.key for enrollment in enrollments])
     client.delete(course_key)
     return "", 204
+
+
+# Enroll or disenroll students for an admin or the course instructor.
+@app.patch("/courses/<course_id>/students")
+def update_course_students(course_id: str):
+    try:
+        claims = _decode_bearer_token()
+    except RuntimeError:
+        return {"Error": "Auth0 configuration is incomplete"}, 500
+    except ValueError:
+        return UNAUTHORIZED, 401
+
+    subject = claims.get("sub")
+    if not subject:
+        return FORBIDDEN, 403
+
+    client = _get_datastore_client()
+    try:
+        numeric_course_id = int(course_id)
+    except ValueError:
+        return FORBIDDEN, 403
+    course = client.get(client.key("courses", numeric_course_id))
+    if course is None:
+        return FORBIDDEN, 403
+
+    caller_query = client.query(kind="users")
+    caller_query.add_filter("sub", "=", subject)
+    caller = next(iter(caller_query.fetch(limit=1)), None)
+    if caller is None or (
+        caller.get("role") != "admin"
+        and not (
+            caller.get("role") == "instructor"
+            and caller.get("id") == course.get("instructor_id")
+        )
+    ):
+        return FORBIDDEN, 403
+
+    body = request.get_json(silent=True)
+    if (
+        not isinstance(body, dict)
+        or not isinstance(body.get("add"), list)
+        or not isinstance(body.get("remove"), list)
+    ):
+        return INVALID_ENROLLMENT, 409
+
+    students_to_add = set(body["add"])
+    students_to_remove = set(body["remove"])
+    if students_to_add & students_to_remove:
+        return INVALID_ENROLLMENT, 409
+
+    for student_id in students_to_add | students_to_remove:
+        student_query = client.query(kind="users")
+        student_query.add_filter("id", "=", student_id)
+        student_query.add_filter("role", "=", "student")
+        student = next(iter(student_query.fetch(limit=1)), None)
+        if student is None:
+            return INVALID_ENROLLMENT, 409
+
+    for student_id in sorted(students_to_add):
+        enrollment_key = client.key(
+            "enrollments", f"{numeric_course_id}_{student_id}"
+        )
+        if client.get(enrollment_key) is None:
+            enrollment = datastore.Entity(key=enrollment_key)
+            enrollment.update(
+                {"course_id": numeric_course_id, "student_id": student_id}
+            )
+            client.put(enrollment)
+
+    for student_id in sorted(students_to_remove):
+        enrollment_key = client.key(
+            "enrollments", f"{numeric_course_id}_{student_id}"
+        )
+        if client.get(enrollment_key) is not None:
+            client.delete(enrollment_key)
+
+    return "", 200
 
 
 if __name__ == "__main__":
