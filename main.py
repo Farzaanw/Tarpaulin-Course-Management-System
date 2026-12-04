@@ -441,5 +441,36 @@ def create_course():
     }, 201
 
 
+# Return courses sorted by subject in pages of three.
+@app.get("/courses")
+def list_courses():
+    offset = request.args.get("offset", default=0, type=int)
+    limit = request.args.get("limit", default=3, type=int)
+    query = _get_datastore_client().query(kind="courses")
+    query.order = ["subject"]
+    courses = list(query.fetch(limit=limit, offset=offset))
+    base_url = request.url_root.rstrip("/")
+    response = {
+        "courses": [
+            {
+                "id": course["id"],
+                "instructor_id": course["instructor_id"],
+                "number": course["number"],
+                "self": f"{base_url}/courses/{course['id']}",
+                "subject": course["subject"],
+                "term": course["term"],
+                "title": course["title"],
+            }
+            for course in courses
+        ]
+    }
+    if len(courses) == limit:
+        next_offset = offset + limit
+        response["next"] = (
+            f"{base_url}/courses?offset={next_offset}&limit={limit}"
+        )
+    return response, 200
+
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 8080)))
