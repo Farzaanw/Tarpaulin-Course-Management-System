@@ -344,5 +344,42 @@ def get_user_avatar(user_id: str):
     )
 
 
+# Delete the authenticated user's avatar from Cloud Storage.
+@app.delete("/users/<user_id>/avatar")
+def delete_user_avatar(user_id: str):
+    try:
+        claims = _decode_bearer_token()
+    except RuntimeError:
+        return {"Error": "Auth0 configuration is incomplete"}, 500
+    except ValueError:
+        return UNAUTHORIZED, 401
+
+    subject = claims.get("sub")
+    if not subject:
+        return FORBIDDEN, 403
+
+    try:
+        numeric_user_id = int(user_id)
+    except ValueError:
+        return FORBIDDEN, 403
+
+    client = _get_datastore_client()
+    query = client.query(kind="users")
+    query.add_filter("id", "=", numeric_user_id)
+    user = next(iter(query.fetch(limit=1)), None)
+    if user is None or user.get("sub") != subject:
+        return FORBIDDEN, 403
+
+    object_name = user.get("avatar_object_name")
+    if not object_name:
+        return {"Error": "Not found"}, 404
+
+    bucket = _get_storage_bucket()
+    bucket.blob(object_name).delete()
+    del user["avatar_object_name"]
+    client.put(user)
+    return "", 204
+
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 8080)))
