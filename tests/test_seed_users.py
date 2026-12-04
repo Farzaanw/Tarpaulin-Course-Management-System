@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, call, patch
 
-import seed_users
+from scripts import seed_users
 
 
 class FakeEntity(dict):
@@ -41,7 +41,7 @@ class SeedUsersTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "must be unique"):
                 seed_users.load_users(path)
 
-    @patch("seed_users.datastore.Entity")
+    @patch("scripts.seed_users.datastore.Entity")
     def test_seed_users_allocates_ids_and_writes_required_properties(self, entity_class):
         client = Mock()
         client.query.return_value.fetch.return_value = []

@@ -1,3 +1,10 @@
+"""Seed the nine predefined Tarpaulin users into Datastore.
+
+The script reads Auth0 subject-to-role mappings from the ignored local seed
+file, allocates numeric Datastore IDs, and leaves existing matching users
+unchanged.
+"""
+
 import argparse
 import json
 import os
@@ -8,7 +15,7 @@ from google.cloud import datastore
 
 
 EXPECTED_ROLE_COUNTS = {"admin": 1, "instructor": 2, "student": 6}
-SEED_FILE = Path(__file__).with_name(".users.seed.json")
+SEED_FILE = Path(__file__).resolve().parent.parent / ".users.seed.json"
 
 
 def load_users(path: Path) -> list[dict[str, str]]:
